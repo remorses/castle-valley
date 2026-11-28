@@ -66,6 +66,16 @@ renderer.autoClear = false
 const canvas = renderer.domElement
 document.body.appendChild(canvas)
 
+let contextLost = false
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault()
+  contextLost = true
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  contextLost = false
+  resize()
+})
+
 // ---------- the finish ----------
 
 // The world is painted in saturated colours into a picture of its own. One pass then finishes that picture, pixel
@@ -229,21 +239,23 @@ const player = {
 let sharpness = 1
 
 function resize() {
-  const short = Math.min(innerWidth, innerHeight)
+  const width = Math.max(1, innerWidth)
+  const height = Math.max(1, innerHeight)
+  const short = Math.min(width, height)
   const least = Math.min(devicePixelRatio, MIN_SHORT_SIDE_PIXELS / short)
   const ratio = Math.max(least, Math.min(devicePixelRatio, MAX_SHORT_SIDE_PIXELS / short) * sharpness)
   renderer.setPixelRatio(ratio)
-  renderer.setSize(innerWidth, innerHeight)
-  picture.setSize(Math.round(innerWidth * ratio), Math.round(innerHeight * ratio))
+  renderer.setSize(width, height)
+  picture.setSize(Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio)))
   finish.material.uniforms.uTexel.value.set(1 / picture.width, 1 / picture.height)
-  camera.aspect = innerWidth / innerHeight
+  camera.aspect = width / height
   // The scene is composed for a tall screen: a wide one keeps a similar horizontal view, and the shapes between
   // go from one to the other, so a square screen still shows the castle whole.
   camera.fov = THREE.MathUtils.lerp(TALL_FOV, WIDE_FOV, THREE.MathUtils.smoothstep(camera.aspect, TALL_ASPECT, WIDE_ASPECT))
   camera.updateProjectionMatrix()
-  shared.uPixel.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / (innerHeight * ratio)
+  shared.uPixel.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / (height * ratio)
   shared.uRef.value = (short * ratio) / REFERENCE_SHORT_SIDE
-  hands.resize((innerWidth * REFERENCE_SHORT_SIDE) / short, (innerHeight * REFERENCE_SHORT_SIDE) / short)
+  hands.resize((width * REFERENCE_SHORT_SIDE) / short, (height * REFERENCE_SHORT_SIDE) / short)
 }
 addEventListener('resize', () => {
   sharpness = 1
@@ -526,7 +538,7 @@ function frame(now: number) {
   const seconds = (now - last) / 1000
   const dt = THREE.MathUtils.clamp(seconds, 0, MAX_FRAME_SECONDS)
   last = now
-  if (!debug.manual) {
+  if (!debug.manual && !contextLost) {
     keepPace(seconds)
     advance(dt, now / 1000)
   }
