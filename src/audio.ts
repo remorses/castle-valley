@@ -55,7 +55,8 @@ export function buildAudio() {
   let muted = false
 
   const start = () => {
-    const context = new AudioContext()
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const context = new AudioContextClass()
     const master = context.createGain()
     master.gain.value = muted ? 0 : 1
     // a pack that cries out at once is held under full level and never clips
@@ -153,9 +154,13 @@ export function buildAudio() {
       source.playbackRate.value = rate * (1 + (Math.random() - 0.5) * PITCH_SPREAD)
       const gain = context.createGain()
       gain.gain.value = loudness
-      const panner = context.createStereoPanner()
-      panner.pan.value = side
-      source.connect(gain).connect(panner).connect(master)
+      if ('createStereoPanner' in context) {
+        const panner = context.createStereoPanner()
+        panner.pan.value = side
+        source.connect(gain).connect(panner).connect(master)
+      } else {
+        source.connect(gain).connect(master)
+      }
       source.start(context.currentTime + delay)
     },
     /** Turns all sound off or on again. Returns whether it is off now. */

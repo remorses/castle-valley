@@ -82,3 +82,8 @@ pnpm run deploy:prod   # https://omw-game.kimaki.dev
 ```
 
 See `AGENTS.md` for the code layout.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE) (following the original [patch.gg oil-paint reference](https://patch.gg/blendi/oil-paint)). Audio sample attributions are listed in `public/audio/CREDITS.md`.
+
